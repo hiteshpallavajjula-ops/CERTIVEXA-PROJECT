@@ -1,0 +1,187 @@
+name: certivexa-microservices-deployment
+
+services:
+
+  eureka-server:
+    image: parameswar1427/certivexa-eureka-server:latest
+    build:
+      context: ./EurekaServer
+      dockerfile: Dockerfile
+    container_name: certivexa-eureka-server
+    ports:
+      - "8761:8761"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8761/"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - microservices-network
+
+  api-gateway:
+    image: parameswar1427/certivexa-api-gateway:latest
+    build:
+      context: ./APIGateway
+      dockerfile: Dockerfile
+    container_name: certivexa-api-gateway
+    ports:
+      - "9000:8000"
+    environment:
+      EUREKA_INSTANCE_STATUSPAGEURL: http://api-gateway:8000/actuator/info
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      application-service:
+        condition: service_healthy
+      certification-service:
+        condition: service_healthy
+      validation-service:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - microservices-network
+
+  user-service:
+    image: parameswar1427/certivexa-user-service:latest
+    build:
+      context: ./UserService
+      dockerfile: Dockerfile
+    container_name: certivexa-user-service
+    ports:
+      - "9001:7242"
+    environment:
+      SECRET_KEY: ${SECRET_KEY}
+      DB_URL: ${DB_URL:?Set DB_URL in .env}
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in .env}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      DB_SCHEMA: ${USER_DB_SCHEMA:-user_service}
+      EUREKA_INSTANCE_STATUSPAGEURL: http://user-service:7242/actuator/info
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:7242/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - microservices-network
+
+  application-service:
+    image: parameswar1427/certivexa-application-service:latest
+    build:
+      context: ./ApplicationService
+      dockerfile: Dockerfile
+    container_name: certivexa-application-service
+    ports:
+      - "9002:2480"
+    environment:
+      SECRET_KEY: ${SECRET_KEY}
+      DB_URL: ${DB_URL:?Set DB_URL in .env}
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in .env}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      DB_SCHEMA: ${APPLICATION_DB_SCHEMA:-application_service}
+      EUREKA_INSTANCE_STATUSPAGEURL: http://application-service:2480/actuator/info
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:2480/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - microservices-network
+
+  certification-service:
+    image: parameswar1427/certivexa-certification-service:latest
+    build:
+      context: ./CertificationService
+      dockerfile: Dockerfile
+    container_name: certivexa-certification-service
+    ports:
+      - "9003:7241"
+    environment:
+      CERTIVEXA_PRIVATE_KEY: ${CERTIVEXA_PRIVATE_KEY}
+      SECRET_KEY: ${SECRET_KEY}
+      CERTIVEXA_PUBLIC_KEY: ${CERTIVEXA_PUBLIC_KEY}
+      DB_URL: ${DB_URL:?Set DB_URL in .env}
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in .env}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      DB_SCHEMA: ${CERTIFICATION_DB_SCHEMA:-certification_service}
+      EUREKA_INSTANCE_STATUSPAGEURL: http://certification-service:7241/actuator/info
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:7241/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - microservices-network
+
+  validation-service:
+    image: parameswar1427/certivexa-validation-service:latest
+    build:
+      context: ./ValidationService
+      dockerfile: Dockerfile
+    container_name: certivexa-validation-service
+    ports:
+      - "9004:2222"
+    environment:
+      CERTIVEXA_PUBLIC_KEY: ${CERTIVEXA_PUBLIC_KEY}
+      DB_URL: ${DB_URL:?Set DB_URL in .env}
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in .env}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      DB_SCHEMA: ${VALIDATION_DB_SCHEMA:-validation_service}
+      EUREKA_INSTANCE_STATUSPAGEURL: http://validation-service:2222/actuator/info
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:2222/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - microservices-network
+
+  frontend:
+    image: parameswar1427/certivexa-frontend:latest
+    build:
+      context: ./frontend
+      dockerfile: frontend.Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:9000}
+    container_name: docker-react
+    ports:
+      - "3004:80"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    restart: on-failure
+    networks:
+      - microservices-network
+
+networks:
+  microservices-network:
+    driver: bridge

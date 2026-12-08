@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<section name="Workbench">
+	<section name="MavenProjectImportWizardPage">
+		<list key="rootDirectory">
+			<item value="/Users/hiteshpvm/Desktop/SOA_SDP_28/WORKSPACE/frontend"/>
+			<item value="/Users/hiteshpvm/Desktop/SOA_SDP_28/WORKSPACE/ValidationService"/>
+			<item value="/Users/hiteshpvm/Desktop/SOA_SDP_28/WORKSPACE/CertificationService"/>
+			<item value="/Users/hiteshpvm/Desktop/SOA_SDP_28/WORKSPACE/ApplicationService"/>
+			<item value="/Users/hiteshpvm/Desktop/SOA_SDP_28/WORKSPACE/UserService"/>
+			<item value="/Users/hiteshpvm/Desktop/SOA_SDP_28/WORKSPACE/APIGateway"/>
+			<item value="/Users/hiteshpvm/Desktop/SOA_SDP_28/WORKSPACE/EurekaServer"/>
+		</list>
+		<list key="projectNameTemplate">
+			<item value="[artifactId]"/>
+			<item value="[artifactId]-TRUNK"/>
+			<item value="[artifactId]-[version]"/>
+			<item value="[groupId].[artifactId]"/>
+			<item value="[groupId].[artifactId]-[version]"/>
+			<item value="[name]"/>
+		</list>
+	</section>
+</section>
